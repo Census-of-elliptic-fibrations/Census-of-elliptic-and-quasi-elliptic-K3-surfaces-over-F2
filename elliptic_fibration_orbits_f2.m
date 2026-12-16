@@ -255,6 +255,7 @@ function FibrationFiberOrbitKeysF2(prefix : GenericSmoothOnly := true)
     // Modulo the sextic shifts, the stabilizing (M,p) act on C as a finite
     // group of affine maps. Applying every map once to a point gives its orbit.
     maps := [* *];
+    npairs := 0; // include pairs inducing identical maps
     quadratics := [ EF2FormFromMask(R, 2, n) : n in [0..7] ];
     for g in GL(2, k) do
         M := Matrix(g);
@@ -263,6 +264,7 @@ function FibrationFiberOrbitKeysF2(prefix : GenericSmoothOnly := true)
         for p in quadratics do
             q := p^2+a1*p;
             if b3+a1*q ne a3 then continue; end if;
+            npairs +:= 1;
             origin := ReduceVector(S,
                 V22!EF2PairVector(q^2+p*a3, q^3));
             shift := V!Coordinates(C, origin);
@@ -290,6 +292,9 @@ function FibrationFiberOrbitKeysF2(prefix : GenericSmoothOnly := true)
     seen := [ false : i in [1..2^d] ];
     prefixBits := EF2Coefficients(a1, 2) cat EF2Coefficients(a3, 6);
     keys := [ Integers() | ];
+    stabilizers := [ Integers() | ];
+    lifted := npairs * 2^(7-Dimension(S));
+    mass := 0;
     total := 0;
     da6 := a1^6;
     da4 := a1^5*a3;
@@ -298,12 +303,16 @@ function FibrationFiberOrbitKeysF2(prefix : GenericSmoothOnly := true)
     for n in [0..2^d-1] do
         if seen[n+1] then continue; end if;
         v := EF2VectorFromMask(V, n);
+        size := 0;
         for T in maps do
             w := v*T[1]+T[2];
             j := EF2BitKey(Eltseq(w));
+            if not seen[j+1] then size +:= 1; end if;
             seen[j+1] := true;
         end for;
         total +:= 1;
+        assert size gt 0 and lifted mod size eq 0;
+        mass +:= size;
         z := V22!(&+[ v[i]*CB[i] : i in [1..d] ]);
         keep := true;
         if GenericSmoothOnly then
@@ -314,9 +323,13 @@ function FibrationFiberOrbitKeysF2(prefix : GenericSmoothOnly := true)
                 keep := da6*e+da4*c+da4sq*c^2+dconstant ne 0;
             end if;
         end if;
-        if keep then Append(~keys, EF2BitKey(prefixBits cat Eltseq(z))); end if;
+        if keep then
+            Append(~keys, EF2BitKey(prefixBits cat Eltseq(z)));
+            Append(~stabilizers, lifted div size);
+        end if;
     end for;
-    return keys, <d,#maps,total,#keys>;
+    assert mass eq 2^d;
+    return keys, <d,#maps,total,#keys>, stabilizers;
 end function;
 
 function EnumerateFibrationOrbitKeysF2(R :
@@ -330,12 +343,14 @@ function EnumerateFibrationOrbitKeysF2(R :
     assert #SequenceToSet(indices) eq #indices;
     for i in indices do assert i in [1..#prefixes]; end for;
     allkeys := [ Integers() | ];
+    allstabs := [ Integers() | ];
     stats := [* *];
     for i in indices do
-        keys, info := FibrationFiberOrbitKeysF2(prefixes[i] :
+        keys, info, stabs := FibrationFiberOrbitKeysF2(prefixes[i] :
             GenericSmoothOnly := GenericSmoothOnly);
         allkeys cat:= keys;
+        allstabs cat:= stabs;
         Append(~stats, <i,info[1],info[2],info[3],info[4]>);
     end for;
-    return allkeys, stats;
+    return allkeys, stats, allstabs;
 end function;

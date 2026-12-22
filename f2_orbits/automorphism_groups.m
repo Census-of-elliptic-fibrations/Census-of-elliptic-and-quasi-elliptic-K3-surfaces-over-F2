@@ -82,6 +82,8 @@ function EF2AutomorphismElements(setup, z)
     //   Input:  setup, the output of EF2StabilizerSetup; z, the vector of (a4, a6) in F_2^22
     //   Output: a list of <i, r>: the automorphism is (M, p, r), with (M, p) the i-th pair of
     //           the setup and r a vector of length 7 (coefficients of s^6, ..., t^6)
+    error if #BaseRing(setup[2]) ne 2 or Degree(z) ne 22,
+        "EF2AutomorphismElements: needs a setup over F_2 and z in F_2^22";
     pairs := setup[1];
     out := [* *];
     for i in [1..#pairs] do
@@ -113,6 +115,7 @@ function EF2GroupLabel(mats)
     //   Output: its small group label "order.number" ("" when Magma cannot identify groups of
     //           that order), and its name from GroupName ("" when that fails)
     // It fails an assertion if the matrices do not form a group.
+    error if #mats eq 0 or #BaseRing(mats[1]) ne 2, "EF2GroupLabel: needs elements of GL(11, F_2)";
     n := #mats;
     if n eq 1 then return "1.1", "C1"; end if;
     if n eq 2 then return "2.1", "C2"; end if;

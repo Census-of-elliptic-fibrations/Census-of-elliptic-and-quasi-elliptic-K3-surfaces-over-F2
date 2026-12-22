@@ -36,9 +36,8 @@ Data:
   - `ZetaFunction` 
   - `PicardNumber` 
   - `LFunctionSign` (sign of the functional equation of the L-function)
-  - `HeightP2` - Artin height of the surfaces.
-  - `ArtinTateWrapper` - Artin-Tate formula numerator
-  - `ArtinTateValue` and `ArtinMazurHeight` - the same two invariants computed directly from $P_2$ (the limit at $u = 1/2$ and the first Newton slope), as an independent check
+  - `ArtinMazurHeight` - Artin height of the surfaces.
+  - `BrauerTimesDiscriminant` - Artin-Tate formula numerator
 
 ## Wish list
 These are functions that would be nice to have, but are not yet implemented:

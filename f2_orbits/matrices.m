@@ -1,6 +1,7 @@
 // Standard monomial border. Rows act on the right, in increasing grevlex.
 function Border(I)
     S:=Generic(I); K:=BaseRing(S); Q:=quo<S|I>;
+    error if #K ne 2, "Border: the ideal must be over F_2";
     B:=[S!b:b in MonomialBasis(Q)];
     n:=#B; r:=Rank(S);
     V:=VectorSpace(K,n);
@@ -49,6 +50,7 @@ end function;
 
 function ReducedMultiplication(M,F)
     n:=Nrows(F); k:=BaseRing(F);
+    error if #k ne 2, "ReducedMultiplication: only over F_2";
     while Rank(F) ne Rank(F^2) do F:=F^2; end while;
     if Rank(F) eq n then return M; end if;
     // ker(F) is the nilradical. Use the nonpivot monomials as quotient basis.
@@ -64,6 +66,7 @@ end function;
 // each multiplication matrix in its companion basis gives that coordinate.
 function Orbits(M,depth)
     k:=BaseRing(M[1]); n:=Nrows(M[1]);
+    error if #M ne 12, "Orbits: expects 12 multiplication matrices (K3 model, sections with (P.O) = 0)";
     error if depth gt 60, "failed to separate the factors";
     U:=ZeroMatrix(k,n,n);
     for i in [1..12] do

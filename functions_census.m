@@ -111,7 +111,7 @@ function P2FromData(L, LI, q)
     return P2;
 end function;
 
-function SignOfPolynomial(f, q)
+function FunctionalEquationSign(f, q)
     // The sign eps of the functional equation f(u) = eps (q u)^n f(1/(q^2 u)), n = deg f,
     // for f = L(E, u) or f = P2(u): the leading coefficient of f divided by q^n.
     //   Input:  f, a polynomial with integer coefficients whose inverse roots have
@@ -119,7 +119,7 @@ function SignOfPolynomial(f, q)
     //           q, the size of the constant field
     //   Output: eps, the integer 1 or -1
     eps := LeadingCoefficient(f) / q^Degree(f);
-    error if eps notin {1, -1}, "SignOfPolynomial: leading coefficient is not +-q^n:", f;
+    error if eps notin {1, -1}, "FunctionalEquationSign: leading coefficient is not +-q^n:", f;
     return Integers() ! eps;
 end function;
 
@@ -137,6 +137,17 @@ function RootMultiplicityAtInverseQ(f, q)
         r +:= 1;
     end while;
     return r, g;
+end function;
+
+function MordellWeilRank(L, q)
+    // The rank of E(F_q(T)): the order of vanishing of L(E, u) at u = 1/q.  This is the
+    // analytic rank; it equals the rank of E(F_q(T)) when the Tate conjecture holds for the
+    // surface, as it does for elliptic K3 surfaces (Artin and Swinnerton-Dyer).
+    //   Input:  L, the L-function LFunction(E), a nonzero polynomial with integer coefficients
+    //           q, the size of the constant field
+    //   Output: the rank, a non-negative integer
+    rank := RootMultiplicityAtInverseQ(L, q);
+    return rank;
 end function;
 
 function IsCyclotomicFactor(f)
@@ -163,6 +174,22 @@ function PicardNumbersFromP2(P2, q)
     geometric := &+[ Integers() | Degree(F[1])*F[2] : F in Factorization(R) | IsCyclotomicFactor(F[1]) ];
     arithmetic := RootMultiplicityAtInverseQ(P2, q);
     return geometric, arithmetic;
+end function;
+
+function GeometricRank(rho_geom, LI)
+    // The rank of E over the function field of P^1 over the algebraic closure of F_q, by
+    // the Shioda-Tate formula
+    //     rho(X over the closure) = 2 + sum over the bad places v of deg(v) (m_v - 1) + rank,
+    // where m_v is the number of components of the fibre at v.
+    //   Input:  rho_geom, the geometric Picard number (the first value of PicardNumbersFromP2)
+    //           LI,       the local data LocalInformation(E)
+    //   Output: the rank, a non-negative integer
+    //   It stops with an error if the result is negative.
+    trivial := &+[ Integers() | Degree(I[1]) * (&+[ Integers() | k : k in ComponentCycles(Sprint(I[5]), I[4]) ])
+                              : I in LI ];
+    rank := rho_geom - 2 - trivial;
+    error if rank lt 0, "GeometricRank: negative rank", rank;
+    return rank;
 end function;
 
 function ZetaFunction(E)
@@ -221,7 +248,7 @@ end function;
 
 
 // Håvard wrote the next two functions, so it's artisanal slop (not AI)
-function ArtinTateWrapper(P2)
+function BrauerTimesDiscriminant(P2)
     // Returns rho (non-geometric), and Br(X) * #NS(X)_disc
     T := Parent(P2).1; // I added this line to avoid a warning about T being undefined (Alvaro)
     _, val := ArtinTateFormula(Parent(P2)!(T^22*Evaluate(P2, 1/T)), 2, 1);
@@ -230,7 +257,7 @@ end function;
 
 // returns height h 
 // NB: return 0 if supersingular (but really, h = infty)
-function HeightP2(P2)
+function ArtinMazurHeight(P2)
     T := Parent(P2).1; // I added this line to avoid a warning about T being undefined (Alvaro)
     lambda := Slopes(NewtonPolygon(ChangeRing(P2, pAdicRing(2, 500))))[1];
     try
@@ -259,6 +286,9 @@ end function ;
 
 // This is a version of the previous function that takes the zeta function as input, rather than the elliptic curve. That way, we can avoid recomputing the zeta function if we already have it.
 function PointCountsFromZeta(P2, n)
+  // Only over F_2: the factor 1 - 4T below is 1 - q^2 T with q = 2.
+  error if Abs(LeadingCoefficient(P2)) ne 2^Degree(P2),
+      "PointCountsFromZeta: P2 is not the polynomial of a surface over F_2";
   Qt := PolynomialRing(Rationals());
   R<T> := PowerSeriesRing(Rationals(), n + 5);
   P0 := 1 - T ; P1 := 1 ; P1 := Qt ! P1 ;
@@ -290,6 +320,8 @@ function PlaceForm(P, facs)
     //   Output: a string: the homogenisation s^d g(t/s) of the factor g vanishing at P,
     //           e.g. "t", "s + t", "s^2 + s*t + t^2"; or "s" for the place at infinity
     F := FunctionField(P);
+    error if exists{ g : g in facs | #BaseRing(Parent(g)) ne 2 },
+        "PlaceForm: only for places of F_2(T)";
     S<s,t> := PolynomialRing(GF(2), 2);
     for g in facs do
         if Valuation(F ! g, P) gt 0 then
@@ -365,10 +397,11 @@ function CensusRow(key, A)
     //           analytic_rank               multiplicity of the inverse root 2 of L
     //           rho_F2, rho_geom            Picard numbers over F_2 and its closure
     //           artin_height                height of the formal Brauer group, "inf" if
-    //                                       supersingular (HeightP2)
-    //           br_disc                     #Br(X) * |disc NS(X)| (ArtinTateWrapper)
+    //                                       supersingular (ArtinMazurHeight)
+    //           br_disc                     #Br(X) * |disc NS(X)| (BrauerTimesDiscriminant)
     //           pts_F2, ..., pts_F32        #X(F_2^r) for r = 1..5 (PointCountsFromZeta)
     //   It stops with an error if a check fails (Ogg's formula, deg P2 = 22, the signs).
+    error if #BaseRing(Parent(A[1])) ne 2, "CensusRow: the model must be over F_2";
     K := RationalFunctionField(GF(2));
     E := EllipticCurve([ K | Evaluate(f, [K!1, K.1]) : f in A ]);
 
@@ -378,17 +411,19 @@ function CensusRow(key, A)
 
     records := FibreRecords(LI);
     P2 := P2FromData(L, LI, 2);
-    rank := RootMultiplicityAtInverseQ(L, 2);
+    error if Degree(P2) ne 22,
+        "CensusRow: deg P2 =", Degree(P2), "is not 22: not a K3 surface (is the model minimal?)";
+    rank := MordellWeilRank(L, 2);
     rho_geom, rho_F2 := PicardNumbersFromP2(P2, 2);
-    h := HeightP2(P2);
+    h := ArtinMazurHeight(P2);
     pts := PointCountsFromZeta(P2, 5);
     coeffs := func< f | Join([ Sprint(a) : a in Coefficients(f) ], " ") >;
 
     return Join([ Sprint(key), Sprint(A[1]),
                   TorsionLabel(G), records,
-                  coeffs(L), Sprint(SignOfPolynomial(L, 2)), Sprint(rank),
-                  coeffs(P2), Sprint(SignOfPolynomial(P2, 2)),
+                  coeffs(L), Sprint(FunctionalEquationSign(L, 2)), Sprint(rank),
+                  coeffs(P2), Sprint(FunctionalEquationSign(P2, 2)),
                   Sprint(rho_F2), Sprint(rho_geom),
-                  h eq 0 select "inf" else Sprint(h), Sprint(ArtinTateWrapper(P2)) ]
+                  h eq 0 select "inf" else Sprint(h), Sprint(BrauerTimesDiscriminant(P2)) ]
                 cat [ Sprint(n) : n in pts ], ",");
 end function;

@@ -26,6 +26,8 @@ The same abstract K3 surface can underlie several rows, so these counts are of m
 | `run.m`, `run.sh` | runs it over the 88 prefixes (a₁, a₃), in parallel, and concatenates the output |
 | `join.py` | builds `supersingular_rows.csv` and `elliptic.csv.gz` from `../census.csv.zip`, whose SHA-256 it pins, and checks that every key occurs once |
 | `verify.m` | checks that the keys left out of `elliptic.csv.gz` are not everywhere minimal |
+| `artin_invariant.m` | `ArtinInvariant(E, P2)`: σ of one supersingular surface and its number of sections with (P.O) = 0, by the single-place method when it applies and the section algebra otherwise; definitions only, for interactive use |
+| `split_count.m`, `general_count.m` | the definitions of the two methods (`SplitCount`, `GeneralCount`), loaded by the run scripts below and by `artin_invariant.m` |
 | `split.m`, `split.sh` | σ by the single-place method: only I₁, II or II\* fibres, plus at most one rational fibre of type Iₙ, III, IV, I₀\* or IV\* |
 | `general.m`, `matrices.m`, `matrix_run.py` | σ for the remaining keys, by removing multiplicities in the section algebra with Frobenius; no restriction on the fibres |
 | `crosscheck.sh`, `regression.sh` | both methods against the unmodified variety count of `oscar_artin_census.m` |

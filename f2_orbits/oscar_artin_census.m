@@ -198,6 +198,8 @@ function SupersingularFrobeniusOrder(P2)
     //           If some gamma_i/2 is not a root of unity (the surface is not supersingular), m = 0
     //           and the sequence is empty.
     c := [ StringToInteger(x) : x in Split(P2, " ") ];
+    error if #c ne 23 or Abs(c[23]) ne 2^22,
+        "SupersingularFrobeniusOrder: P2 must have degree 22 and leading coefficient +-2^22 (K3 over F_2)";
     Qx := PolynomialRing(Rationals());
     f := Qx ! [ c[i]/2^(i - 1) : i in [1..#c] ];
     orders := [ Integers() | ];
@@ -224,6 +226,8 @@ function LevelUpperBound(m, orders)
     //   Output: B, the least over the divisors d of m of floor((d + min(22 - rho_d, m - d))/2),
     //           where rho_d, the rank of NS over F_(2^d), is the sum of EulerPhi(e) over the orders
     //           e dividing d; and a d where the least value is reached.  B <= m/2 (d = m).
+    error if &+[ Integers() | EulerPhi(e) : e in orders ] ne 22,
+        "LevelUpperBound: the orders must account for the 22 eigenvalues of a K3 surface";
     best := m div 2;
     arg := m;
     for d in Divisors(m) do
@@ -300,6 +304,9 @@ function SupersingularArtinInvariantByVariety(E, m : Verbose := false)
     //           every section is defined over F_(2^m); Verbose, if true, prints the time of each step
     //   Output: sigma; the number of non-zero sections with (P.O) = 0 over the algebraic closure
     //   It stops with an error if N_4 - 16 N_2 + 136 is not 2^(17 - sigma).
+    error if #BaseRing(BaseRing(E)) ne 2, "SupersingularArtinInvariantByVariety: E must be over F_2(t)";
+    error if &+[ Integers() | Degree(I[1])*I[2] : I in LocalInformation(E) ] ne 24,
+        "SupersingularArtinInvariantByVariety: not a K3 surface (the Euler number is not 24)";
     clock := Cputime();
     k := BaseRing(BaseRing(E));
     n2s := [ Integers() | ];
@@ -431,6 +438,8 @@ function CohModuleSigmas(orders)
     //           EulerPhi(2^a) over the distinct orders 2^a e'; k_pi equal for pi and its
     //           reciprocal; k_(x+1) even; and, if k_(x+1) = 0, an odd number of self-reciprocal pi
     //           with k_pi odd.
+    error if &+[ Integers() | EulerPhi(e) : e in orders ] ne 22,
+        "CohModuleSigmas: the orders must account for the 22 eigenvalues of a K3 surface";
     distinct := Sort(SetToSequence(SequenceToSet(orders)));
     kappa := AssociativeArray(Integers());
     for e in distinct do
@@ -523,6 +532,8 @@ function CohChainLength(a3, a4, a6, kodairaInf)
     // the places with an odd power in Delta, and c mod Pe (Pe the product of the others) for the
     // classes of the fibres I_n with n even.
     R := Parent(a3);
+    error if #BaseRing(R) ne 2 or Degree(a3) gt 6 or Degree(a4) gt 8 or Degree(a6) gt 12,
+        "CohChainLength: needs a model over F_2 with deg a_i <= 2i";
     t := R.1;
     Delta := a6 + a3*a4 + a4^2 + a3^4 + a3^3;
     if Delta eq 0 then return false, 0; end if;
@@ -626,6 +637,7 @@ function ArtinInvariantCohomology(E, P2 : UseChain := true)
     //           of CohChainLength; not fully proved, see the top of the file).  Otherwise the
     //           values allowed by CohModuleSigmas and by ThetaAdmissibleSigmas.
     //   It stops with an error if P2 is not supersingular.
+    error if #BaseRing(BaseRing(E)) ne 2, "ArtinInvariantCohomology: E must be over F_2(t)";
     m, orders := SupersingularFrobeniusOrder(P2);
     error if m eq 0, "ArtinInvariantCohomology: P2 is not supersingular";
 
@@ -664,6 +676,8 @@ function CensusCurveFromKey(key)
     //   Input:  key, an integer in [0, 2^32)
     //   Output: the elliptic curve [a1, 0, a3, a4, a6] over F_2(T); the coefficient of T^i in the
     //           form of degree d with mask n is the bit (n div 2^(d - i)) mod 2
+    error if Type(key) ne RngIntElt or key lt 0 or key ge 2^32,
+        "CensusCurveFromKey: the key must be an integer in [0, 2^32)";
     K := RationalFunctionField(GF(2));
     form := func< n, d | &+[ K | ((n div 2^(d - i)) mod 2)*K.1^i : i in [0..d] ] >;
     return EllipticCurve([ K | form(key div 2^29, 2), 0, form((key div 2^22) mod 2^7, 6),
@@ -675,6 +689,9 @@ function CensusThetaSet(E)
     // The values of sigma that the theta series allows for a census surface.
     //   Input:  E, a census model over F_2(t)
     //   Output: ThetaAdmissibleSigmas(N_2, n4R) for the root lattice of its reducible fibres
+    error if Characteristic(BaseRing(E)) ne 2, "CensusThetaSet: characteristic 2 only";
+    error if &+[ Integers() | Degree(I[1])*I[2] : I in LocalInformation(E) ] ne 24,
+        "CensusThetaSet: not a K3 surface (the Euler number is not 24)";
     n2s := [ Integers() | ];
     n4R := 0;
     for I in LocalInformation(E) do
